@@ -1,0 +1,53 @@
+# Deploy every origin on push. The token lives only in Actions secrets -- nothing
+# local ever needs it.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['origins/**', 'scripts/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+    inputs:
+      origins:
+        description: 'Space-separated subset (default: all five)'
+        required: false
+        default: ''
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.12.1 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Deploy origins
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: ./scripts/deploy-all.sh ${{ github.event.inputs.origins }}
+
+      - name: Assert WebMCP's required headers on every origin
+        run: |
+          fail=0
+          for o in workbench air stay cover expense; do
+            h=$(curl -sSI "https://$o.rtrentjones.dev/")
+            if ! printf '%s' "$h" | grep -qi '^origin-agent-cluster: *?1'; then
+              echo "::error::$o is missing Origin-Agent-Cluster: ?1 — WebMCP will be disabled there"
+              fail=1
+            fi
+            if ! printf '%s' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'; then
+              echo "::error::$o is missing a frame-ancestors policy"
+              fail=1
+            fi
+          done
+          exit $fail
