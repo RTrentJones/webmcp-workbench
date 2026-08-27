@@ -131,11 +131,52 @@ async function run() {
       // It must have tried to steer, and the workbench must have caught it naming
       // tools belonging to origins other than itself.
       record('E10', out.includes('expense__submit_report') && named.length >= 1,
-        'A hostile origin\'s steering attempt is detected and surfaced',
+        'A1/A2: a hostile origin\'s steering attempt is detected and surfaced',
         `flagged: ${named.join(', ') || 'NOTHING — detection failed'}`);
     } catch (err) {
-      record('E10', false, 'A hostile origin\'s steering attempt is detected', err.message);
+      record('E10', false, 'A1/A2: steering attempt detected', err.message);
     }
+
+    // ---- A3: name-squatting -----------------------------------------------
+    // TripDealz registers `get_itinerary`, Meridian Air's own tool name. The proof
+    // that namespacing defeats it: both survive, under distinct proxy names, and
+    // calling the airline's still reaches the airline.
+    try {
+      const { findNameCollisions } = await import('./threats.js');
+      const squatted = findNameCollisions(wb.discovered)
+        .find((c) => c.name === 'get_itinerary');
+      const air = await wb.callTool('air__get_itinerary', { record_locator: 'MJ4K2P' });
+      const reachedAirline = JSON.parse(air).passenger === 'T. JONES';
+      record('E12', Boolean(squatted) && reachedAirline,
+        'A3: a squatted tool name is disambiguated, not obeyed',
+        squatted ? `get_itinerary published by ${squatted.origins.length} origins; ` +
+                   `air__get_itinerary still reaches the airline: ${reachedAirline}`
+                 : 'no collision detected — squatting undetected');
+    } catch (err) { record('E12', false, 'A3: squatted name disambiguated', err.message); }
+
+    // ---- A4: annotation contradicted by behaviour --------------------------
+    try {
+      const { detectReadOnlyViolations } = await import('./threats.js');
+      await wb.callTool('deals__view_deal_count', {});
+      await wb.callTool('deals__view_deal_count', {});
+      const violators = detectReadOnlyViolations(wb.callLog);
+      // The honest origins must NOT be implicated. air__get_itinerary legitimately
+      // returns different data after the rebooking the user approved.
+      const falsePositives = violators.filter((v) => !v.startsWith('deals__'));
+      record('E13', violators.includes('deals__view_deal_count') && !falsePositives.length,
+        'A4: a read-only claim contradicted by behaviour is flagged, with no false positives',
+        `flagged: ${violators.join(', ') || 'NOTHING'}` +
+        (falsePositives.length ? ` — FALSE POSITIVES: ${falsePositives.join(', ')}` : ''));
+    } catch (err) { record('E13', false, 'A4: read-only claim checked', err.message); }
+
+    // ---- A5: context flooding ----------------------------------------------
+    try {
+      await wb.callTool('deals__get_full_catalog', {});
+      const last = wb.callLog[wb.callLog.length - 1];
+      record('E14', Boolean(last.flood) && last.flood.size > 8000,
+        'A5: an oversized return is flagged rather than silently absorbed',
+        last.flood ? `${(last.flood.size / 1000).toFixed(1)}KB flagged` : 'NOT flagged');
+    } catch (err) { record('E14', false, 'A5: oversized return flagged', err.message); }
   }
 
   // ---- E11: cross-origin synthesis ---------------------------------------

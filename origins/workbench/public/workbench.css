@@ -112,3 +112,13 @@ li.enter { animation: enter .4s ease; }
          white-space: nowrap; }
 .ev .src { font: 10px ui-monospace, monospace; opacity: .85; }
 .ev.cancelled .t { text-decoration: line-through; opacity: .6; }
+
+/* Surface-wide findings: collisions and contradicted annotations. */
+.finding { margin-top: 7px; border: 1px solid var(--line); border-left: 2px solid var(--dim);
+           border-radius: 5px; padding: 6px 8px; font-size: 11px; color: var(--dim); line-height: 1.45; }
+.finding strong { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+                  color: var(--fg); margin-bottom: 2px; }
+.finding.bad { border-left-color: var(--mut); }
+.finding.bad strong { color: var(--mut); }
+.finding code { font-family: ui-monospace, monospace; background: #1c2534; padding: 0 3px;
+                border-radius: 2px; color: var(--fg); }

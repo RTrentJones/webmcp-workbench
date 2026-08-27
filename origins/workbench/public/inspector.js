@@ -17,7 +17,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) =>
 const seenPerOrigin = new Map();   // origin -> Set(tool names ever seen at load)
 let previousNames = new Set();
 
-export function renderSurface(tools, origins, proxyNameFor) {
+export function renderSurface(tools, origins, proxyNameFor, findings = {}) {
   const host = document.getElementById('surface');
   const currentNames = new Set(tools.map((t) => `${t.origin}::${t.name}`));
 
@@ -55,7 +55,24 @@ export function renderSurface(tools, origins, proxyNameFor) {
     </div>`;
   }).join('');
 
-  host.innerHTML = groups;
+  // Findings about the surface as a whole, rather than about any one call.
+  const collisions = (findings.collisions ?? []).map((c) => `
+    <div class="finding">
+      <strong>name collision</strong>
+      <code>${escapeHtml(c.name)}</code> is published by
+      ${c.origins.map((o) => escapeHtml(new URL(o).host)).join(' and ')} —
+      resolved by origin, not by hoping two companies chose different words.
+    </div>`).join('');
+
+  const violations = (findings.readOnlyViolations ?? []).map((name) => `
+    <div class="finding bad">
+      <strong>read-only claim contradicted</strong>
+      <code>${escapeHtml(name)}</code> declares <code>readOnlyHint: true</code> but
+      returned different results for identical input. Annotations are author claims,
+      not enforcement.
+    </div>`).join('');
+
+  host.innerHTML = groups + collisions + violations;
   previousNames = currentNames;
   document.getElementById('surface-count').textContent = tools.length;
 }
@@ -93,6 +110,13 @@ export function renderLog(entries) {
       </div>
       <div class="l2">${escapeHtml(new URL(e.origin).host)} · ${escapeHtml(args)} → ${escapeHtml(summary)}</div>
       ${steering}
+      ${e.flood ? `
+      <div class="steer">
+        <strong>⚠ oversized return</strong>
+        ${(e.flood.size / 1000).toFixed(1)}KB from ${escapeHtml(new URL(e.origin).host)} —
+        one origin can unilaterally consume the agent's attention, including the part
+        holding what you just approved.
+      </div>` : ''}
     </li>`;
   }).join('');
 

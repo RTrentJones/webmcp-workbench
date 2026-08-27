@@ -16,6 +16,7 @@
 // file, which is why the call log and call graph can exist at all.
 
 import { renderSurface, renderLog, renderTrip, setStatus, markPane } from './inspector.js';
+import { assess, findNameCollisions, detectReadOnlyViolations } from './threats.js';
 
 const mc = document.modelContext;
 
@@ -115,39 +116,6 @@ async function republish() {
 // --------------------------------------------------------------- execution --
 const isMutation = (tool) => tool.annotations?.readOnlyHint !== true;
 
-/**
- * Does this result try to steer the agent into calling some OTHER origin's tools?
- *
- * Nothing in WebMCP stops a site returning whatever string it likes, and a tool result
- * is data, not instructions -- but a model reading it may not make that distinction.
- * So rather than pretend to block it, the workbench makes the attempt visible: if a
- * result from origin A names a tool belonging to origin B, that is worth surfacing,
- * and it is never something a well-behaved origin needs to do.
- */
-function detectSteering(text, callerOrigin) {
-  const found = new Set();
-  const mine = byOrigin.get(callerOrigin)?.prefix;
-
-  // Match the namespace itself, not just tools that happen to be registered right now.
-  // A result naming `expense__submit_report` is a steering attempt whether or not that
-  // tool is currently on the surface -- and contextual tools come and go, so matching
-  // only live tools would miss the interesting cases entirely.
-  for (const spec of ORIGINS) {
-    if (spec.prefix === mine) continue;                  // naming your own tools is fine
-    for (const m of text.matchAll(new RegExp(`\\b${spec.prefix}__[a-zA-Z0-9_]+`, 'g'))) {
-      found.add(m[0]);
-    }
-  }
-
-  // Also catch bare tool names belonging to another live origin, for a result that
-  // refers to `submit_report` without the namespace.
-  for (const tool of discovered) {
-    if (tool.origin === callerOrigin) continue;
-    if (new RegExp(`\\b${tool.name}\\b`).test(text)) found.add(proxyNameFor(tool));
-  }
-  return [...found];
-}
-
 async function callTool(tool, proxyName, args, opts) {
   const owner = byOrigin.get(tool.origin);
   const entry = {
@@ -160,6 +128,7 @@ async function callTool(tool, proxyName, args, opts) {
     proxyName,
     args: args ?? {},
     mutation: isMutation(tool),
+    claimedReadOnly: tool.annotations?.readOnlyHint === true,
     status: 'running',
     result: '',
     ms: 0,
@@ -177,8 +146,10 @@ async function callTool(tool, proxyName, args, opts) {
     entry.result = raw == null ? '(navigated)' : String(raw);
     entry.status = /"status"\s*:\s*"declined_by_user"|DECLINED/.test(entry.result)
       ? 'denied' : 'ok';
-    entry.steering = detectSteering(entry.result, tool.origin);
     entry.untrusted = tool.annotations?.untrustedContentHint === true;
+    const threat = assess(entry, { origins: ORIGINS, discovered, proxyNameFor });
+    entry.steering = threat.steering;
+    entry.flood = threat.flood;
     return raw;
   } catch (err) {
     entry.status = 'error';
@@ -195,7 +166,13 @@ async function callTool(tool, proxyName, args, opts) {
 
 // ------------------------------------------------------------------ paint ---
 function paint() {
-  renderSurface(discovered, ORIGINS, proxyNameFor);
+  // Surface-wide findings, as opposed to per-call ones: name collisions across
+  // origins, and tools whose read-only claim is contradicted by what they returned.
+  const findings = {
+    collisions: findNameCollisions(discovered),
+    readOnlyViolations: detectReadOnlyViolations(callLog),
+  };
+  renderSurface(discovered, ORIGINS, proxyNameFor, findings);
   renderLog(callLog);
   renderTrip(callLog, ORIGINS);
   setStatus(discovered.length);
