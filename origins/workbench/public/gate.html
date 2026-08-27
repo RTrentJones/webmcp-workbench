@@ -38,8 +38,11 @@ const ORIGIN_A = params.get('a') ?? 'https://air.rtrentjones.dev';
 const ORIGIN_B = params.get('b') ?? 'https://stay.rtrentjones.dev';
 const SELF     = location.origin;
 
-document.getElementById('fa').src = `${ORIGIN_A}/?parent=${encodeURIComponent(SELF)}`;
-document.getElementById('fb').src = `${ORIGIN_B}/?parent=${encodeURIComponent(SELF)}`;
+// Deployed, each origin serves its real pane at / and the gate child at /gate.
+// (Locally the spike server serves the child at /, hence the configurable path.)
+const CHILD_PATH = params.get('childPath') ?? '/gate';
+document.getElementById('fa').src = `${ORIGIN_A}${CHILD_PATH}?parent=${encodeURIComponent(SELF)}`;
+document.getElementById('fb').src = `${ORIGIN_B}${CHILD_PATH}?parent=${encodeURIComponent(SELF)}`;
 
 const results = [];
 
