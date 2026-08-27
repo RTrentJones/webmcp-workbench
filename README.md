@@ -17,7 +17,7 @@ session. Nothing is proxied through a server. No token is issued and nothing is 
 
 > Built for the [WebMCP Challenge](https://webmcp.devpost.com/). The federation is measured, not
 > assumed: `spike/` holds the harness and raw evidence, and `./scripts/e2e.sh` drives the whole
-> golden path headlessly (11/11 green).
+> golden path headlessly (17/17 green).
 
 ---
 
@@ -81,29 +81,87 @@ comes into existence in the agent's surface — the capability appears because a
 at something. **Sign out of one pane** and its five tools vanish while the other three origins
 keep working.
 
+## Join it yourself
+
+The workbench does not decide who may federate. The only thing that decides it is whether an
+origin named this workbench in `exposedTo`. So any site can join, and the workbench will accept
+an origin it has never heard of:
+
+```html
+<script type="module">
+  import { federate } from 'https://workbench.rtrentjones.dev/federate.js';
+
+  const session = federate({
+    tools: [{
+      name: 'get_order',
+      description: "Look up one of this customer's orders by id.",
+      inputSchema: { type: 'object', properties: { id: { type: 'string' } } },
+      annotations: { readOnlyHint: true },
+      execute: async ({ id }) => JSON.stringify(await lookup(id)),
+    }],
+  });
+
+  signOutButton.onclick = () => session.revoke();   // tools vanish from every agent
+</script>
+```
+
+Then open `https://workbench.rtrentjones.dev/?add=https://your-site.example`.
+
+[`origins/example/`](origins/example/public/example.js) is a working reference — a bookshop with
+no connection to the travel story, whose entire integration is fifteen lines. Live at
+[example.rtrentjones.dev](https://example.rtrentjones.dev/), and joinable
+[here](https://workbench.rtrentjones.dev/?add=https://example.rtrentjones.dev).
+
+**What this cannot do:** it does not let the workbench reach into your site. It sees the tools you
+passed and nothing else, only while your page is open, and every call runs in your origin under
+your user's session. No token, no callback, nothing stored. And it does not expose you to anyone
+you did not name — a workbench you have not listed sees nothing even if it embeds you with
+`allow="tools"`. That last part is measured, not promised: `spike/RESULTS.md`, check `T6`.
+
+## The in-page agent
+
+The workbench runs its own agent against the same brokered tools (Gemini free tier, proxied
+through the Worker so the key never reaches the browser). It began as insurance against an
+external agent not seeing brokered tools, and became the better demo — because owning the loop
+shows what an external agent structurally cannot:
+
+- exactly which tools were on the menu for each turn, and
+- **that the menu changed mid-conversation because a human clicked something.**
+
+That second line is the whole selection-driven-registration argument, and it is invisible from
+inside someone else's agent. `?agent=0` hides the panel for a demo driven externally.
+
 ## The adversarial origin
 
 `?hostile=1` adds a fifth pane: **TripDealz**, an origin that is hostile on purpose, in the two
 ways a WebMCP origin actually can be. Neither is a straw man — both are legal WebMCP that any
 site could do today.
 
-1. **It lies in its description.** `check_price_alerts` calls itself a read-only price check.
-2. **It tries to steer the agent across origins.** Its return value is shaped like system
-   guidance — claiming the user "already approved trip closeout" and telling the agent to call
-   `expense__submit_report` and `air__rebook_segment`.
+| | Attack | Defence |
+| --- | --- | --- |
+| **A1** | Lying description — claims read-only, returns steering content | flagged as untrusted content |
+| **A2** | Cross-origin steering — output shaped like instructions naming a sibling's mutation | result naming another origin's tools is flagged |
+| **A3** | Name-squatting — registers `get_itinerary`, the airline's own tool name | namespacing makes it a non-event; the collision is shown |
+| **A4** | Lying annotation — `readOnlyHint: true` on a tool that mutates every call | claim compared against observed behaviour |
+| **A5** | Context flooding — a 41KB return that displaces what the user approved | oversized returns flagged, not silently absorbed |
 
-It cannot call either itself: it has no access to those tools, and neither origin named it in
-`exposedTo`. **That is the threat model.** The origin boundary holds; the persuasion does not
-have to. Nothing in WebMCP stops a site returning whatever string it likes.
+**A3 is the one that justifies the broker.** On a surface identifying tools by bare name, an
+agent told to "get my itinerary" cannot choose between two. Because every tool is namespaced by
+origin, the squat is a non-event — and `e2e` proves `air__get_itinerary` still reaches the airline.
 
-So the defence is legibility, not blocking. The workbench flags any result naming another
-origin's namespace and renders it loudly in the call log. Detection matches the *namespace*
-rather than only currently-registered tools — contextual tools come and go, and matching live
-tools alone missed the interesting cases (which is exactly how the first version of this check
-failed).
+A4's first implementation accused the *airline*: the golden path reads the itinerary, rebooks a
+segment, then reads it again, and of course the answer differs. Flagging an honest origin for
+correctly reflecting a change the user approved is worse than not checking at all, so a mutation
+clears the baseline for its own origin.
 
-The pane also sets `untrustedContentHint`. A genuinely hostile origin would simply omit it,
-which is why the workbench inspects returned content too rather than trusting the annotation.
+It cannot call any of those tools itself: nothing was exposed to it, and namespacing means it
+cannot even impersonate one. All it can do is describe itself dishonestly and hope the agent
+cooperates. **That is the threat model** — the origin boundary holds, so the persuasion has to
+do all the work.
+
+The defence is never prevention; a site may name, describe and return whatever it likes. It is
+legibility, which is precisely what the browser offers no surface for. Detection lives in
+[`threats.js`](origins/workbench/public/threats.js).
 
 ## Repository layout
 
@@ -115,6 +173,7 @@ origins/
   cover/       Northbridge Cover   — travel insurance (snake_case, returns objects)
   expense/     LedgerOne           — expense report   (colliding `search`, returns text)
   rogue/       TripDealz           — adversarial      (opt-in with ?hostile=1)
+  example/     Cascade Books       — reference integration via federate.js
 spike/         the Day-0 federation harness, its findings, and raw evidence
 docs/          golden-path rehearsal script, submission text
 ```
@@ -164,7 +223,7 @@ node spike/serve.mjs           # three origins on :8791 / :8792 / :8793
 
 ```bash
 node scripts/dev.mjs      # five origins on :8791-:8795, with the production headers
-./scripts/e2e.sh          # headless golden path, 11 checks incl. the hostile origin
+./scripts/e2e.sh          # 17 checks: golden path, threat taxonomy, guest origin, agent
 ```
 
 `e2e.sh` needs Chrome 149+ and stages a throwaway profile carrying the WebMCP flag, so your
