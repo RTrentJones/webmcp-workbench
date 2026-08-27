@@ -1,0 +1,55 @@
+/* Meridian Air — cool, dense, aeronautical. Deliberately unlike its siblings:
+   a judge scanning the video must read four independent companies instantly. */
+:root {
+  --bg: #0b1b2b; --panel: #102336; --fg: #dbe7f3; --dim: #7d94ad;
+  --line: #1d3a52; --accent: #4da3ff; --warn: #ff8f6b; --ok: #52d1a4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 14px/1.5 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+header { display: flex; justify-content: space-between; align-items: center;
+         padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 650; letter-spacing: .02em; }
+.mark { color: var(--accent); margin-right: 4px; }
+.session { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+         padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+main { padding: 14px 16px; display: grid; gap: 16px; }
+.label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0 0 6px; }
+.pnr { font: 600 18px ui-monospace, monospace; margin: 0 0 10px; letter-spacing: .08em; }
+.alert { background: rgba(255,143,107,.12); border-left: 3px solid var(--warn);
+         padding: 8px 10px; margin-bottom: 10px; font-size: 13px; }
+.segments { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.segments li { border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px;
+               cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.segments li:hover { border-color: var(--accent); }
+.segments li[aria-selected="true"] { border-color: var(--accent); background: rgba(77,163,255,.10); }
+.seg-main { font-family: ui-monospace, monospace; }
+.seg-when { color: var(--dim); font-size: 12px; }
+.status { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.status.cancelled { color: var(--warn); }
+.status.confirmed { color: var(--ok); }
+.hint { color: var(--dim); font-size: 12px; margin: 8px 0 0; }
+.tools ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tools li { font-family: ui-monospace, monospace; font-size: 12.5px; display: flex;
+            align-items: center; gap: 8px; padding: 4px 0; }
+.pill { font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase;
+        border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; color: var(--dim); }
+.pill.ctx { border-color: var(--accent); color: var(--accent); }
+.pill.mut { border-color: var(--warn); color: var(--warn); }
+li.appear { animation: appear .35s ease; }
+@keyframes appear { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+#confirm-host:not(:empty) { position: fixed; inset: 0; background: rgba(4,10,17,.72);
+                            display: grid; place-items: center; padding: 16px; }
+.confirm { background: var(--panel); border: 1px solid var(--accent); border-radius: 8px;
+           padding: 16px; max-width: 330px; }
+.confirm h2 { font-size: 14px; margin: 0 0 4px; }
+.confirm .origin { font-family: ui-monospace, monospace; font-size: 11px; color: var(--dim);
+                   word-break: break-all; margin: 0 0 10px; }
+.confirm dl { margin: 0 0 12px; font-size: 13px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.confirm dt { color: var(--dim); }
+.confirm dd { margin: 0; font-family: ui-monospace, monospace; }
+.confirm .row { display: flex; gap: 8px; }
+.confirm .go { border-color: var(--warn); color: var(--warn); }
+body.logged-out main { opacity: .35; pointer-events: none; }

@@ -1,0 +1,168 @@
+// Headless end-to-end check for the golden path.
+//
+// Loaded only with ?e2e=1. It drives the brokered tools in the order the agent is
+// meant to, then writes a result table into the DOM so a headless Chrome run can be
+// scraped without a chat model in the loop. This is a TEST, not the product: the
+// real thing is driven by an agent.
+//
+//   node scripts/dev.mjs
+//   chrome --headless=new --dump-dom "http://localhost:8791/?e2e=1&autoApprove=1"
+
+const results = [];
+let stage = 'starting';
+
+// Post after every check so a hang is diagnosable: the last entry names the step
+// that never returned. Same pattern as the Day-0 spike harness.
+function report(extra = {}) {
+  try {
+    fetch('/__e2e', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stage, at: new Date().toISOString(), results, ...extra }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* reporting must never break the run */ }
+}
+
+const record = (id, ok, claim, detail) => {
+  results.push({ id, ok, claim, detail: String(detail ?? '') });
+  stage = `after ${id}`;
+  report();
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(predicate, { tries = 60, every = 150 } = {}) {
+  for (let i = 0; i < tries; i += 1) {
+    if (predicate()) return true;
+    await sleep(every);
+  }
+  return false;
+}
+
+async function run() {
+  // Diagnose the environment first. Without this, a browser that simply lacks WebMCP
+  // reports nine unrelated failures instead of the one that matters.
+  if (!document.modelContext) {
+    record('E0', false, 'WebMCP is available in this browser',
+      'document.modelContext is undefined — Chrome 149+ with ' +
+      'chrome://flags/#enable-webmcp-testing, or the origin trial, is required');
+    return finish();
+  }
+  const wb = globalThis.__workbench;
+  if (!wb) { record('E0', false, 'broker exposed a test handle', '__workbench missing'); return finish(); }
+  record('E0', true, 'WebMCP is available in this browser', `originAgentCluster=${window.originAgentCluster}`);
+
+  stage = 'E1 waiting for four origins';
+  // ---- E1: all four origins federate into one surface ----------------------
+  const four = await waitFor(() =>
+    new Set(wb.discovered.map((t) => t.origin)).size === 4);
+  const origins = [...new Set(wb.discovered.map((t) => new URL(t.origin).host))].sort();
+  record('E1', four, 'All four origins federate into one tool surface',
+    `${wb.discovered.length} tools from ${origins.length}: ${origins.join(', ')}`);
+
+  // ---- E2: colliding bare names survive, namespaced by origin --------------
+  const searches = wb.discovered.filter((t) => t.name === 'search');
+  const proxies = searches.map(wb.proxyNameFor).sort();
+  record('E2', searches.length === 2 && new Set(proxies).size === 2,
+    'Two origins publish `search`; both survive, disambiguated by origin',
+    proxies.join(' + ') || 'none');
+
+  // ---- E3: read across three origins --------------------------------------
+  try {
+    const itinerary = await wb.callTool('air__get_itinerary', { record_locator: 'MJ4K2P' });
+    const cancelled = JSON.parse(itinerary).segments.find((s) => s.status === 'cancelled');
+    record('E3', Boolean(cancelled), 'Airline reports the cancelled segment',
+      `${cancelled?.segment_id} ${cancelled?.flight}`);
+  } catch (err) { record('E3', false, 'Airline reports the cancelled segment', err.message); }
+
+  stage = 'E4 selection-driven registration';
+  // ---- E4: selection-driven registration ----------------------------------
+  // Nothing has been selected, so the contextual tools must be absent.
+  const before = wb.discovered.some((t) => t.name === 'rebook_segment');
+  document.querySelector('.pane[data-origin-key="air"] iframe').contentWindow
+    .postMessage({ e2e: 'select', id: 'SEG1' }, '*');
+  const appeared = await waitFor(() => wb.discovered.some((t) => t.name === 'rebook_segment'));
+  record('E4', !before && appeared,
+    'Selecting a segment adds contextual tools to the agent surface, live',
+    `before=${before} after=${appeared}`);
+
+  stage = 'E5 mutation';
+  // ---- E5: mutation through the broker, approved in the owning origin -----
+  try {
+    const out = await wb.callTool('air__rebook_segment', { option_id: 'OPT-A' });
+    const parsed = JSON.parse(out);
+    record('E5', parsed.status === 'rebooked', 'Mutation executes inside the owning origin',
+      `${parsed.status} → ${parsed.new_departure ?? ''}`);
+  } catch (err) { record('E5', false, 'Mutation executes inside the owning origin', err.message); }
+
+  // ---- E6: a second origin, different naming and date conventions ---------
+  try {
+    const res = await wb.callTool('stay__findReservations', { city: 'Tokyo' });
+    const first = JSON.parse(res).reservations[0];
+    record('E6', first?.checkInDate === '09/15/2026',
+      'Hotel answers in its own conventions (camelCase, MM/DD/YYYY)',
+      `${first?.confirmationNumber} ${first?.checkInDate}`);
+  } catch (err) { record('E6', false, 'Hotel answers in its own conventions', err.message); }
+
+  // ---- E7: text-returning origin does not break the aggregator ------------
+  try {
+    const text = await wb.callTool('expense__get_report', {});
+    record('E7', typeof text === 'string' && text.includes('TOTAL'),
+      'A text-returning origin is handled alongside JSON ones',
+      text.split('\n')[0]);
+  } catch (err) { record('E7', false, 'A text-returning origin is handled', err.message); }
+
+  // ---- E8: every call is attributable ------------------------------------
+  const attributed = wb.callLog.every((c) => c.origin && c.tool);
+  const mutations = wb.callLog.filter((c) => c.mutation).length;
+  record('E8', attributed && wb.callLog.length >= 4,
+    'Every call carries its origin, so the log and graph can exist',
+    `${wb.callLog.length} calls logged, ${mutations} mutation(s)`);
+
+  stage = 'E9 revocation';
+  // ---- E9: revocation — one origin withdraws, the rest keep working -------
+  const airBefore = wb.discovered.filter((t) => t.origin.includes('8792')
+    || t.origin.includes('air.')).length;
+  document.querySelector('.pane[data-origin-key="air"] iframe').contentWindow
+    .postMessage({ e2e: 'signout' }, '*');
+  const withdrawn = await waitFor(() => !wb.discovered.some((t) =>
+    t.origin.includes('8792') || t.origin.includes('air.')));
+  const othersAlive = wb.discovered.length > 0;
+  record('E9', airBefore > 0 && withdrawn && othersAlive,
+    'One origin signs out; its tools vanish, its siblings keep working',
+    `air had ${airBefore}, now 0; ${wb.discovered.length} tools remain from other origins`);
+
+  finish();
+}
+
+function finish() {
+  const passed = results.filter((r) => r.ok).length;
+  const table = results.map((r) =>
+    `<tr><td>${r.id}</td><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'PASS' : 'FAIL'}</td>` +
+    `<td>${r.claim}</td><td>${escapeHtml(r.detail)}</td></tr>`).join('');
+
+  document.body.insertAdjacentHTML('afterbegin', `
+    <div id="e2e" style="background:#0b0e13;border-bottom:2px solid #6ea8fe;padding:12px 18px;
+                         font:12px ui-monospace,monospace;color:#e6edf3">
+      <strong>E2E ${passed}/${results.length} passed</strong>
+      <table style="width:100%;margin-top:8px;border-collapse:collapse">${table}</table>
+    </div>
+    <style>#e2e td{padding:3px 8px;border-bottom:1px solid #232c3a;vertical-align:top}
+           #e2e .ok{color:#4ade80;font-weight:700}#e2e .bad{color:#f87171;font-weight:700}</style>`);
+  stage = 'done';
+  report({ done: true, passed, total: results.length });
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>]/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+// Let the panes load and register before driving anything. This module is imported
+// dynamically, which usually resolves AFTER the load event has already fired -- so
+// listening for 'load' alone silently never runs.
+function start() {
+  setTimeout(() => run().catch((err) => {
+    record('EX', false, 'harness crashed', `${err.name}: ${err.message}`);
+    finish();
+  }), 1500);
+}
+if (document.readyState === 'complete') start();
+else addEventListener('load', start);

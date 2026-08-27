@@ -2,16 +2,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LedgerOne</title>
-<style>
-  body { font: 15px/1.6 ui-monospace, 'SF Mono', monospace; background: #12130f; color: #d8e6c8; margin: 0; padding: 24px; }
-  .tag { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
-  h1 { font-size: 20px; margin: 6px 0 12px; }
-  code { font-family: ui-monospace, monospace; background: rgba(128,128,128,.18); padding: 1px 5px; border-radius: 3px; }
-</style>
-<p class="tag">expense report</p>
-<h1>LedgerOne</h1>
-<p>An independent origin in the Federated WebMCP Workbench. Its tools are registered here, execute
-here, and are exposed only to the workbench that embeds it.</p>
-<p>Origin: <code id="o"></code></p>
-<p style="opacity:.65">Pane UI lands Day 2–3. The federation gate harness is at <code>/gate.html</code>.</p>
-<script>document.getElementById('o').textContent = location.origin;</script>
+<link rel="stylesheet" href="/expense.css">
+<header>
+  <div class="brand">ledger<span>one</span> <em>// expense</em></div>
+  <div class="session"><span id="who"></span><button id="session-btn" type="button"></button></div>
+</header>
+<main>
+  <p class="k">REPORTS</p>
+  <ul id="reports"></ul>
+  <p class="k" style="margin-top:12px">LINE ITEMS</p>
+  <pre id="lines"></pre>
+  <section class="tools">
+    <p class="k">REGISTERED TOOLS</p>
+    <ul id="tool-list"></ul>
+    <p class="hint" id="tool-hint"></p>
+  </section>
+</main>
+<div id="confirm-host"></div>
+<script type="module" src="/expense.js"></script>

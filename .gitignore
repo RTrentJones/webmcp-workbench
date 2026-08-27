@@ -5,3 +5,6 @@ node_modules/
 
 # Spike: live results sink from an automated run (evidence is committed under spike/evidence/)
 spike/results.json
+
+# e2e run output
+e2e-results.json

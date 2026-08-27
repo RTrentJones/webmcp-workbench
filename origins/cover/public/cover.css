@@ -1,0 +1,50 @@
+/* Northbridge Cover — flat corporate light. Reads as a third company at a glance. */
+:root { --bg:#f4f4f6; --card:#fff; --ink:#1c2b3a; --dim:#6b7a8c; --rule:#dde1e8;
+        --brand:#2f5d8f; --warn:#b4472f; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+       font:14px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+header { background:var(--brand); color:#fff; padding:11px 16px;
+         display:flex; justify-content:space-between; align-items:center; }
+.brand { font-weight:700; letter-spacing:.13em; font-size:13px; }
+.brand em { font-style:normal; font-weight:400; opacity:.85; letter-spacing:.02em; }
+.session { display:flex; gap:10px; align-items:center; font-size:12px; opacity:.9; }
+button { font:12px inherit; background:transparent; color:#fff; border:1px solid rgba(255,255,255,.5);
+         padding:4px 10px; border-radius:3px; cursor:pointer; }
+button:hover { background:rgba(255,255,255,.14); }
+main { padding:14px 16px; }
+.eyebrow { font-size:10px; letter-spacing:.13em; text-transform:uppercase; color:var(--dim); margin:0 0 6px; }
+ul { list-style:none; margin:0; padding:0; }
+#policies li { background:var(--card); border:1px solid var(--rule); border-radius:4px;
+               padding:10px 12px; cursor:pointer; }
+#policies li:hover { border-color:var(--brand); }
+#policies li[aria-selected="true"] { border-color:var(--brand); box-shadow:0 0 0 1px var(--brand); }
+.pol-no { font-weight:700; }
+.pol-meta { color:var(--dim); font-size:12.5px; }
+.claims li { background:var(--card); border:1px solid var(--rule); border-radius:4px;
+             padding:7px 11px; margin-bottom:5px; font-size:13px; }
+.claims .none { border-style:dashed; color:var(--dim); }
+.tools { margin-top:16px; padding-top:12px; border-top:1px solid var(--rule); }
+.tools li { font-family:ui-monospace, monospace; font-size:12.5px; padding:3px 0;
+            display:flex; align-items:center; gap:8px; }
+.pill { font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--rule);
+        border-radius:3px; padding:0 6px; color:var(--dim); }
+.pill.ctx { border-color:var(--brand); color:var(--brand); }
+.pill.mut { border-color:var(--warn); color:var(--warn); }
+li.appear { animation:appear .35s ease; }
+@keyframes appear { from { opacity:0; transform:translateX(-6px);} to { opacity:1; transform:none;} }
+.hint { color:var(--dim); font-size:12px; margin:8px 0 0; }
+#confirm-host:not(:empty) { position:fixed; inset:0; background:rgba(28,43,58,.5);
+                            display:grid; place-items:center; padding:16px; }
+.confirm { background:#fff; border-top:4px solid var(--warn); border-radius:4px;
+           padding:16px; max-width:340px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+.confirm h3 { margin:0 0 3px; font-size:15px; }
+.confirm .origin { font-family:ui-monospace,monospace; font-size:11px; color:var(--dim);
+                   margin:0 0 10px; word-break:break-all; }
+.confirm dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0 0 12px; font-size:13px; }
+.confirm dt { color:var(--dim); }
+.confirm dd { margin:0; font-family:ui-monospace,monospace; }
+.confirm .row { display:flex; gap:8px; }
+.confirm button { color:var(--ink); border-color:var(--rule); }
+.confirm .go { background:var(--warn); color:#fff; border-color:var(--warn); }
+body.logged-out main { opacity:.35; pointer-events:none; }

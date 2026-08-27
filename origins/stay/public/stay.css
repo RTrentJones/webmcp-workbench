@@ -1,0 +1,48 @@
+/* Kōyō Stay — warm, editorial, serif. Nothing about this should look like the airline. */
+:root { --paper:#fdf6e3; --ink:#4a3f2f; --rule:#e3d7bd; --accent:#b5651d; --ok:#5c7a4a; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+       font:15px/1.65 Georgia, "Times New Roman", serif; }
+header { display:flex; justify-content:space-between; align-items:center;
+         padding:12px 18px; border-bottom:1px solid var(--rule); }
+.brand { font-size:19px; letter-spacing:.02em; }
+.brand span { color:var(--accent); font-style:italic; }
+.session { display:flex; align-items:center; gap:10px; font-size:12px; color:#8a7c66; }
+button { font:13px Georgia, serif; background:transparent; color:var(--ink);
+         border:1px solid var(--rule); padding:4px 11px; border-radius:2px; cursor:pointer; }
+button:hover { border-color:var(--accent); color:var(--accent); }
+main { padding:14px 18px; }
+h2 { font-size:15px; font-weight:normal; font-style:italic; color:#8a7c66; margin:0 0 10px; }
+h3 { font-size:12px; font-weight:normal; font-style:italic; color:#8a7c66;
+     margin:0 0 7px; padding-top:12px; border-top:1px solid var(--rule); }
+#reservations { list-style:none; margin:0; padding:0; }
+#reservations li { border:1px solid var(--rule); background:#fffdf6; padding:10px 12px;
+                   margin-bottom:7px; cursor:pointer; }
+#reservations li:hover { border-color:var(--accent); }
+#reservations li[aria-selected="true"] { border-color:var(--accent);
+                                         box-shadow:inset 3px 0 0 var(--accent); }
+.prop { font-weight:bold; }
+.dates { font-family:ui-monospace, monospace; font-size:12.5px; color:#7a6c55; }
+.hint { font-size:12.5px; font-style:italic; color:#8a7c66; margin:8px 0 0; }
+.hint.warn { color:var(--accent); }
+.tools ul { list-style:none; margin:0; padding:0; }
+.tools li { font-family:ui-monospace, monospace; font-size:12.5px; padding:3px 0;
+            display:flex; align-items:center; gap:8px; }
+.pill { font:10px Georgia, serif; font-style:italic; border:1px solid var(--rule);
+        border-radius:2px; padding:0 6px; color:#8a7c66; }
+.pill.ctx { border-color:var(--accent); color:var(--accent); }
+.pill.mut { border-color:#a33; color:#a33; }
+li.appear { animation:appear .35s ease; }
+@keyframes appear { from { opacity:0; transform:translateX(-6px);} to { opacity:1; transform:none;} }
+#confirm-host:not(:empty) { position:fixed; inset:0; background:rgba(74,63,47,.55);
+                            display:grid; place-items:center; padding:16px; }
+.confirm { background:var(--paper); border:2px solid var(--accent); padding:16px; max-width:330px; }
+.confirm h4 { margin:0 0 4px; font-size:15px; }
+.confirm .origin { font-family:ui-monospace, monospace; font-size:11px; color:#8a7c66;
+                   margin:0 0 10px; word-break:break-all; }
+.confirm dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0 0 12px; font-size:13px; }
+.confirm dt { color:#8a7c66; font-style:italic; }
+.confirm dd { margin:0; font-family:ui-monospace, monospace; }
+.confirm .row { display:flex; gap:8px; }
+.confirm .go { border-color:var(--accent); color:var(--accent); }
+body.logged-out main { opacity:.35; pointer-events:none; }
