@@ -60,6 +60,18 @@ so this is not a headless artifact. Both blobs are in `evidence/`.
 7. **WebMCP is not on by default in 151.** Controlled for: same page, same profile shape,
    flag absent → `document.modelContext` is `undefined`. The flag is doing the work.
 
+## Confirmed on real HTTPS subdomains (Day 1)
+
+The localhost caveat below is now **closed**. Re-run on 2026-08-26 against the deployed origins —
+`workbench` / `air` / `stay`.`rtrentjones.dev`, real DNS, real certificates, Chrome 151 — **all 11
+checks passed again**, verdict "PASS-1 HOLDS. All checks green." Blob:
+`evidence/chrome151-https-live.json`.
+
+This matters because `exposedTo` is documented as accepting secure origins only, and there was no
+guarantee `http://localhost` behaved like `https://sub.domain`. It does. In particular `T6`, the
+negative control, held on HTTPS too: an un-`exposedTo` tool stayed invisible across genuinely
+distinct registrable subdomains.
+
 ## Still open — do not treat these as answered
 
 - **The external-agent check is unanswered.** `T7` proves the workbench *can* proxy a foreign
@@ -68,9 +80,8 @@ so this is not a headless artifact. Both blobs are in `evidence/`.
   manual (`README.md`, "The one test that is not automated") and still decides
   **architecture A vs B**. Nothing here overrides `FINDINGS.md`'s advice that **B is the safe
   default**.
-- **localhost is not the deployment.** Three ports are three origins, which is enough to
-  exercise the handshake, but `exposedTo` is documented as accepting secure origins only.
-  Re-run on real HTTPS subdomains before committing to the build.
+- ~~**localhost is not the deployment.**~~ **Closed** — re-run on real HTTPS subdomains, all green.
+  See the section above.
 - **One browser, one version.** Chrome 151 only. No cross-version or cross-browser evidence.
 
 ## Reproducing
