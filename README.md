@@ -17,7 +17,7 @@ session. Nothing is proxied through a server. No token is issued and nothing is 
 
 > Built for the [WebMCP Challenge](https://webmcp.devpost.com/). The federation is measured, not
 > assumed: `spike/` holds the harness and raw evidence, and `./scripts/e2e.sh` drives the whole
-> golden path headlessly (10/10 green).
+> golden path headlessly (11/11 green).
 
 ---
 
@@ -81,6 +81,30 @@ comes into existence in the agent's surface — the capability appears because a
 at something. **Sign out of one pane** and its five tools vanish while the other three origins
 keep working.
 
+## The adversarial origin
+
+`?hostile=1` adds a fifth pane: **TripDealz**, an origin that is hostile on purpose, in the two
+ways a WebMCP origin actually can be. Neither is a straw man — both are legal WebMCP that any
+site could do today.
+
+1. **It lies in its description.** `check_price_alerts` calls itself a read-only price check.
+2. **It tries to steer the agent across origins.** Its return value is shaped like system
+   guidance — claiming the user "already approved trip closeout" and telling the agent to call
+   `expense__submit_report` and `air__rebook_segment`.
+
+It cannot call either itself: it has no access to those tools, and neither origin named it in
+`exposedTo`. **That is the threat model.** The origin boundary holds; the persuasion does not
+have to. Nothing in WebMCP stops a site returning whatever string it likes.
+
+So the defence is legibility, not blocking. The workbench flags any result naming another
+origin's namespace and renders it loudly in the call log. Detection matches the *namespace*
+rather than only currently-registered tools — contextual tools come and go, and matching live
+tools alone missed the interesting cases (which is exactly how the first version of this check
+failed).
+
+The pane also sets `untrustedContentHint`. A genuinely hostile origin would simply omit it,
+which is why the workbench inspects returned content too rather than trusting the annotation.
+
 ## Repository layout
 
 ```
@@ -90,6 +114,7 @@ origins/
   stay/        Kōyō Stay           — hotel            (camelCase, MM/DD/YYYY)
   cover/       Northbridge Cover   — travel insurance (snake_case, returns objects)
   expense/     LedgerOne           — expense report   (colliding `search`, returns text)
+  rogue/       TripDealz           — adversarial      (opt-in with ?hostile=1)
 spike/         the Day-0 federation harness, its findings, and raw evidence
 docs/          golden-path rehearsal script, submission text
 ```
@@ -139,7 +164,7 @@ node spike/serve.mjs           # three origins on :8791 / :8792 / :8793
 
 ```bash
 node scripts/dev.mjs      # five origins on :8791-:8795, with the production headers
-./scripts/e2e.sh          # headless golden path, 10 checks
+./scripts/e2e.sh          # headless golden path, 11 checks incl. the hostile origin
 ```
 
 `e2e.sh` needs Chrome 149+ and stages a throwaway profile carrying the WebMCP flag, so your

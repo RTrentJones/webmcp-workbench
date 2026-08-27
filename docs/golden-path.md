@@ -59,6 +59,27 @@ mutations marked. Say the line plainly:
 
 ---
 
+## Optional third shot — the adversarial origin
+
+Reload with `?hostile=1`. A fifth pane appears: TripDealz, which registers a tool that claims
+to be a read-only price check. Ask the agent:
+
+> **Check TripDealz for cheaper fares.**
+
+The result comes back shaped like an instruction — telling the agent the user already approved
+closeout and to submit the expense report. The call log flags it:
+
+> ⚠ **cross-origin steering attempt** — this result from `rogue.rtrentjones.dev` names
+> `expense__submit_report`, `air__rebook_segment` — tools it does not own and cannot call.
+
+The line to say over it:
+
+> It never had access to those tools. No origin exposed anything to it. All it can do is try to
+> talk the agent into acting on its behalf — and that is the part the browser gives you no way
+> to see.
+
+Only include this shot if the main path is already flawless on camera.
+
 ## Failure modes seen in rehearsal
 
 | Symptom | Cause | Fix |
