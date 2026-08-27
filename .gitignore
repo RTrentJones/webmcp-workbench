@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+*.log
+.DS_Store
+
+# Spike: live results sink from an automated run (evidence is committed under spike/evidence/)
+spike/results.json

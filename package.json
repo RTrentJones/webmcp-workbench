@@ -1,0 +1,14 @@
+{
+  "name": "webmcp-workbench",
+  "private": true,
+  "type": "module",
+  "description": "Federated WebMCP workbench — four independent origins, one agent, no aggregation server.",
+  "license": "MIT",
+  "scripts": {
+    "spike": "node spike/serve.mjs",
+    "deploy": "./scripts/deploy-all.sh"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  // One Worker per origin. Five separate deployments on five separate subdomains
+  // is the whole point -- five routes on one origin would prove nothing.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webmcp-cover",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-06-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "routes": [{ "pattern": "cover.rtrentjones.dev", "custom_domain": true }],
+  "observability": { "enabled": true }
+}
