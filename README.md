@@ -13,8 +13,11 @@ The workbench embeds four unrelated, independently-authenticated origins as ifra
 use all of them at once. Every call executes inside the origin that owns it, under the user's own
 session. Nothing is proxied through a server. No token is issued and nothing is stored.
 
-> Status: in development for the [WebMCP Challenge](https://webmcp.devpost.com/). The gating spike is
-> complete and passing; the panes and workbench land over the following days.
+**Live:** <https://workbench.rtrentjones.dev/> — needs Chrome 149+ (see [Requirements](#requirements)).
+
+> Built for the [WebMCP Challenge](https://webmcp.devpost.com/). The federation is measured, not
+> assumed: `spike/` holds the harness and raw evidence, and `./scripts/e2e.sh` drives the whole
+> golden path headlessly (10/10 green).
 
 ---
 
@@ -61,6 +64,22 @@ Everything interesting only exists at N>1:
 The real contribution is the last row. **Your agent has been handed a dozen tools by four origins,
 and the browser gives you no way to see who gave it what, or to revoke one.** The inspector rail is a
 prototype of UI the browser itself is missing.
+
+## Try it
+
+```
+https://workbench.rtrentjones.dev/          the workbench
+https://workbench.rtrentjones.dev/?dev=1    plus a bar that invokes any brokered tool by hand
+https://workbench.rtrentjones.dev/gate      the Day-0 federation harness, re-runnable
+```
+
+Ask an agent attached to the page: *"My Tokyo flight got cancelled. Sort out the knock-on
+effects."* The rehearsed walkthrough is in [`docs/golden-path.md`](docs/golden-path.md).
+
+Two beats are worth slowing down for. **Click a flight segment** and `air__rebook_segment`
+comes into existence in the agent's surface — the capability appears because a human pointed
+at something. **Sign out of one pane** and its five tools vanish while the other three origins
+keep working.
 
 ## Repository layout
 
@@ -115,6 +134,18 @@ node spike/serve.mjs           # three origins on :8791 / :8792 / :8793
 
 - **Chrome 149 or newer.** WebMCP does not exist before 149. The origin trial runs 149→156.
 - Locally, enable `chrome://flags/#enable-webmcp-testing`. Deployed, the origin-trial token covers it.
+
+## Testing
+
+```bash
+node scripts/dev.mjs      # five origins on :8791-:8795, with the production headers
+./scripts/e2e.sh          # headless golden path, 10 checks
+```
+
+`e2e.sh` needs Chrome 149+ and stages a throwaway profile carrying the WebMCP flag, so your
+real profile is untouched. Under WSL it hands Chrome a Windows path — a Linux path makes
+Chrome start with a default profile and every check fails for a reason that looks nothing
+like the cause.
 
 ## Deploying
 
