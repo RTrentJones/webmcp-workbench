@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cascade Books — reference integration</title>
+<style>
+  :root { --bg:#faf9f7; --ink:#26241f; --dim:#7a746a; --rule:#e5e1d8; --accent:#3f6b4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.6 "Iowan Old Style", Palatino, Georgia, serif; }
+  header { padding:12px 16px; border-bottom:1px solid var(--rule); display:flex;
+           justify-content:space-between; align-items:center; }
+  .brand { font-size:17px; letter-spacing:.01em; }
+  button { font:12px system-ui, sans-serif; background:transparent; color:var(--ink);
+           border:1px solid var(--rule); padding:4px 10px; border-radius:3px; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  main { padding:14px 16px; }
+  .k { font:10px system-ui, sans-serif; letter-spacing:.13em; text-transform:uppercase;
+       color:var(--dim); margin:0 0 6px; }
+  ul { list-style:none; margin:0 0 14px; padding:0; }
+  li { border-bottom:1px solid var(--rule); padding:7px 0; display:flex; justify-content:space-between; }
+  .title { font-style:italic; }
+  .note { font:12px/1.6 system-ui, sans-serif; color:var(--dim); border-left:2px solid var(--accent);
+          padding-left:9px; margin:0; }
+  code { font-family:ui-monospace, monospace; background:#efece5; padding:0 4px; border-radius:2px; }
+</style>
+
+<header>
+  <div class="brand">Cascade Books</div>
+  <button id="signout" type="button">Sign out</button>
+</header>
+
+<main>
+  <p class="k">Your orders</p>
+  <ul id="orders"></ul>
+
+  <p class="k">Status</p>
+  <p class="note" id="status"></p>
+</main>
+
+<script type="module" src="/example.js"></script>

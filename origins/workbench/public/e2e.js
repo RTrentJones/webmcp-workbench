@@ -51,9 +51,13 @@ async function run() {
   if (!wb) { record('E0', false, 'broker exposed a test handle', '__workbench missing'); return finish(); }
   record('E0', true, 'WebMCP is available in this browser', `originAgentCluster=${window.originAgentCluster}`);
 
-  // The adversarial origin is a fifth pane when enabled, so the expected count moves.
-  const hostile = new URLSearchParams(location.search).has('hostile');
-  const expected = hostile ? 5 : 4;
+  // Four built-in panes, plus the adversarial origin when enabled, plus any origin
+  // added at runtime with ?add=. All three kinds federate identically, which is the
+  // point -- so the expected count is just however many are configured.
+  const query = new URLSearchParams(location.search);
+  const hostile = query.has('hostile');
+  const guestOrigins = query.getAll('add');
+  const expected = 4 + (hostile ? 1 : 0) + guestOrigins.length;
   stage = `E1 waiting for ${expected} origins`;
   // ---- E1: every origin federates into one surface -------------------------
   const all = await waitFor(() =>
@@ -210,6 +214,48 @@ async function run() {
   record('E9', airBefore > 0 && withdrawn && othersAlive,
     'One origin signs out; its tools vanish, its siblings keep working',
     `air had ${airBefore}, now 0; ${wb.discovered.length} tools remain from other origins`);
+
+  // ---- E16: an origin the workbench never knew about ----------------------
+  // The strongest form of the claim: a site added at runtime, whose only integration
+  // is federate.js, federates on exactly the same terms as the built-in panes.
+  if (guestOrigins.length) {
+    stage = 'E16 guest origin';
+    try {
+      const guestOrigin = new URL(guestOrigins[0]).origin;
+      const joined = await waitFor(() => wb.discovered.some((t) => t.origin === guestOrigin));
+      const guestTools = wb.discovered.filter((t) => t.origin === guestOrigin);
+      let reached = false;
+      if (guestTools.length) {
+        const proxy = wb.proxyNameFor(guestTools.find((t) => t.name === 'get_order')
+          ?? guestTools[0]);
+        const out = await wb.callTool(proxy, { id: 'CB-2291' });
+        reached = String(out).includes('CB-2291');
+      }
+      record('E16', joined && reached,
+        'An origin added at runtime federates on the same terms as the built-ins',
+        `${guestOrigin}: ${guestTools.length} tools via federate.js, call reached it: ${reached}`);
+    } catch (err) { record('E16', false, 'A runtime-added origin federates', err.message); }
+  }
+
+  // ---- E15: the in-page agent -------------------------------------------
+  // Without a key it must fail LOUDLY and specifically, not look broken. With one,
+  // it must actually reach the model.
+  stage = 'E15 agent panel';
+  try {
+    const panelPresent = !document.getElementById('agent').hidden;
+    const res = await fetch('/api/agent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }] }),
+    });
+    const data = await res.json();
+    const ok = res.ok
+      ? Boolean(data.candidates)
+      : data.error === 'no_key' && String(data.message).includes('GEMINI_API_KEY');
+    record('E15', panelPresent && ok,
+      'The in-page agent is wired, and degrades with a specific error when unkeyed',
+      res.ok ? 'model reachable — agent is live'
+             : `panel=${panelPresent}, ${res.status} ${data.error}: degrades cleanly`);
+  } catch (err) { record('E15', false, 'The in-page agent is wired', err.message); }
 
   finish();
 }

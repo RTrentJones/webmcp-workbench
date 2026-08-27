@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ "$#" -gt 0 ]; then ORIGINS=("$@"); else ORIGINS=(workbench air stay cover expense rogue); fi
+if [ "$#" -gt 0 ]; then ORIGINS=("$@"); else ORIGINS=(workbench air stay cover expense rogue example); fi
 
 for o in "${ORIGINS[@]}"; do
   echo "── deploying $o ────────────────────────────────"

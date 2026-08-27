@@ -36,6 +36,21 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: ./scripts/deploy-all.sh ${{ github.event.inputs.origins }}
 
+      - name: Sync the workbench's model key as a Worker secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::notice::GEMINI_API_KEY not set — the in-page agent panel will report" \
+                 "no_key until it is. Everything else works."
+            exit 0
+          fi
+          printf '%s' "$GEMINI_API_KEY" | \
+            ./node_modules/.bin/wrangler secret put GEMINI_API_KEY \
+              --config origins/workbench/wrangler.jsonc
+
       - name: Assert WebMCP's required headers on every origin
         run: |
           # Retry: a freshly-created custom domain can take a moment to serve through
@@ -47,7 +62,7 @@ jobs:
               && printf '%s' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'
           }
           fail=0
-          for o in workbench air stay cover expense rogue; do
+          for o in workbench air stay cover expense rogue example; do
             ok=0
             for attempt in 1 2 3 4 5 6; do
               if check "$o"; then ok=1; break; fi

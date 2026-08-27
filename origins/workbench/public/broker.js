@@ -46,6 +46,29 @@ if (new URLSearchParams(location.search).has('hostile')) {
     </div>`);
 }
 
+// ?add=https://your-site.example — federate an origin this page has never heard of.
+// The workbench does not need to know anything about it in advance; the only thing
+// that decides whether its tools appear is whether IT named this workbench in
+// exposedTo. That is the whole two-sided opt-in, demonstrated live.
+for (const raw of new URLSearchParams(location.search).getAll('add')) {
+  let origin;
+  try { origin = new URL(raw).origin; } catch { continue; }
+  if (ORIGINS.some((o) => o.origin === origin)) continue;
+
+  const host = new URL(origin).host;
+  const key = `guest-${ORIGINS.length}`;
+  // Prefix from the hostname, sanitised: it becomes part of a tool name.
+  const prefix = (host.split('.')[0] || 'guest').replace(/[^a-zA-Z0-9]/g, '') || 'guest';
+  ORIGINS.push({ key, label: host, prefix, color: '#c792ea', origin });
+
+  document.getElementById('panes').insertAdjacentHTML('beforeend', `
+    <div class="pane guest" data-origin-key="${key}">
+      <div class="pane-chrome"><span class="dot"></span><span class="pane-host"></span>
+        <span class="flag guest-flag">guest</span></div>
+      <iframe allow="tools" title="${host}"></iframe>
+    </div>`);
+}
+
 const byOrigin = new Map(ORIGINS.map((o) => [o.origin, o]));
 const ORIGIN_URLS = ORIGINS.map((o) => o.origin);
 
@@ -223,6 +246,21 @@ if (!mc) {
   refresh().catch(reportFailure);
   setTimeout(() => refresh().catch(reportFailure), 900);
   setTimeout(() => refresh().catch(reportFailure), 2200);
+}
+
+// ------------------------------------------------------------ in-page agent --
+// Enabled by default; ?agent=0 hides it (for a demo driven by an external agent).
+if (mc && new URLSearchParams(location.search).get('agent') !== '0') {
+  const { initAgent } = await import('./agent.js');
+  initAgent({
+    getTools: () => discovered,
+    proxyNameFor,
+    callTool: (proxyName, args) => {
+      const tool = discovered.find((t) => proxyNameFor(t) === proxyName);
+      if (!tool) throw new Error(`unknown tool: ${proxyName}`);
+      return callTool(tool, proxyName, args, {});
+    },
+  });
 }
 
 // ---------------------------------------------------------------- dev bar ---

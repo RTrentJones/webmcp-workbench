@@ -39,6 +39,22 @@
   </section>
 
   <aside class="rail">
+    <section id="agent" hidden>
+      <h2>Agent <span class="count" id="agent-status"></span>
+        <button id="agent-reset" type="button" class="mini">reset</button></h2>
+      <p class="note">Runs in this page, against the same brokered tools. It shows which
+        tools were on the menu each turn — and when the menu changed.</p>
+      <div id="agent-log" class="agent-log"></div>
+      <div class="presets">
+        <button type="button" class="preset">My Tokyo flight got cancelled. Sort out the knock-on effects.</button>
+        <button type="button" class="preset">What tools do you have, and which company gave you each one?</button>
+      </div>
+      <div class="composer">
+        <textarea id="agent-input" rows="2" placeholder="Ask it something…"></textarea>
+        <button id="agent-send" type="button">Send</button>
+      </div>
+    </section>
+
     <section>
       <h2>Agent surface <span class="count" id="surface-count"></span></h2>
       <p class="note">What the agent can see right now, and which origin handed it over.</p>
