@@ -26,10 +26,11 @@ const ITINERARY = {
   passenger: 'T. JONES',
   segments: [
     { segment_id: 'SEG1', flight: 'MA 812', from: 'LAX', to: 'NRT',
-      departs_at: '2026-09-14T11:35:00-07:00', status: 'cancelled',
-      note: 'Cancelled by carrier — aircraft swap' },
+      departs_at: '2026-09-14T11:35:00-07:00', arrives_at: '2026-09-15T15:20:00+09:00',
+      status: 'cancelled', note: 'Cancelled by carrier — aircraft swap' },
     { segment_id: 'SEG2', flight: 'MA 813', from: 'NRT', to: 'LAX',
-      departs_at: '2026-09-28T17:05:00+09:00', status: 'confirmed', note: null },
+      departs_at: '2026-09-28T17:05:00+09:00', arrives_at: '2026-09-28T10:40:00-07:00',
+      status: 'confirmed', note: null },
   ],
 };
 
@@ -182,6 +183,7 @@ async function registerContextTools(segmentId) {
 
       segment.flight = option.flight;
       segment.departs_at = option.departs_at;
+      segment.arrives_at = option.arrives_at;
       segment.status = 'confirmed';
       segment.note = `Rebooked from the original cancelled flight (${option.option_id})`;
       render();

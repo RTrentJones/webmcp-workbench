@@ -15,7 +15,7 @@
 // The side effect is the good part: every call the agent makes routes through this
 // file, which is why the call log and call graph can exist at all.
 
-import { renderSurface, renderLog, setStatus, markPane } from './inspector.js';
+import { renderSurface, renderLog, renderTrip, setStatus, markPane } from './inspector.js';
 
 const mc = document.modelContext;
 
@@ -197,6 +197,7 @@ async function callTool(tool, proxyName, args, opts) {
 function paint() {
   renderSurface(discovered, ORIGINS, proxyNameFor);
   renderLog(callLog);
+  renderTrip(callLog, ORIGINS);
   setStatus(discovered.length);
   paintDevTools();
 }

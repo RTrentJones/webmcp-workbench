@@ -11,6 +11,14 @@
 </header>
 
 <div class="layout">
+  <section class="trip" id="trip" hidden>
+    <h2>The trip <span class="count" id="trip-count"></span></h2>
+    <p class="note">Assembled from origins that share no schema, no date format and no
+      registry. Nobody normalises this for you.</p>
+    <div id="conflicts"></div>
+    <ol id="timeline"></ol>
+  </section>
+
   <section class="panes" id="panes">
     <div class="pane" data-origin-key="air">
       <div class="pane-chrome"><span class="dot"></span><span class="pane-host"></span></div>

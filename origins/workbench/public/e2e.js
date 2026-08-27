@@ -138,6 +138,25 @@ async function run() {
     }
   }
 
+  // ---- E11: cross-origin synthesis ---------------------------------------
+  stage = 'E11 trip synthesis';
+  try {
+    const { synthesize } = await import('./synthesis.js');
+    const { events, conflicts } = synthesize(wb.callLog);
+    const origins = new Set(events.map((e) => e.originKey));
+    // The conflict is the load-bearing part: it exists only because two origins
+    // that cannot see each other were read by the same page.
+    // Assert the conflict is the RIGHT one. "13 unused nights" also has length 1,
+    // and is what this check reported before the inbound leg was picked properly.
+    const oneNight = /^1 unused night$/.test(conflicts[0]?.title ?? '');
+    record('E11', origins.size >= 3 && oneNight,
+      'One trip is reconciled; the cross-origin conflict is correct',
+      `${events.length} events from ${[...origins].join(', ')}; ` +
+      `conflict: ${conflicts[0]?.title ?? 'NONE DETECTED'}`);
+  } catch (err) {
+    record('E11', false, 'One trip is reconciled across origins', err.message);
+  }
+
   stage = 'E9 revocation';
   // ---- E9: revocation — one origin withdraws, the rest keep working -------
   const airBefore = wb.discovered.filter((t) => t.origin.includes('8792')

@@ -6,6 +6,7 @@
 // what the agent can see, what it has done, and the shape of the trace.
 
 import { renderGraph } from './graph.js';
+import { synthesize, stamp } from './synthesis.js';
 
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -112,6 +113,46 @@ export function setStatus(toolCount) {
     ? `${toolCount} tools federated from ${liveOrigins} origin${liveOrigins === 1 ? '' : 's'}`
     : 'no tools discovered yet';
   el.classList.toggle('live', toolCount > 0);
+}
+
+/**
+ * The trip, reconciled across origins. Grows as the agent works, which is the point:
+ * no single origin could have produced this view.
+ */
+export function renderTrip(callLog, origins) {
+  const host = document.getElementById('trip');
+  const { events, conflicts } = synthesize(callLog);
+
+  if (!events.length) { host.hidden = true; return; }
+  host.hidden = false;
+
+  const colorOf = (key) => origins.find((o) => o.key === key)?.color ?? '#8b98a9';
+  const hostOf = (key) => {
+    const spec = origins.find((o) => o.key === key);
+    return spec ? new URL(spec.origin).host : key;
+  };
+
+  document.getElementById('trip-count').textContent =
+    `${events.length} from ${new Set(events.map((e) => e.originKey)).size} origins`;
+
+  document.getElementById('conflicts').innerHTML = conflicts.map((c) => `
+    <div class="conflict ${c.severity}">
+      <strong>${escapeHtml(c.title)}</strong>
+      <span>${escapeHtml(c.detail)}</span>
+    </div>`).join('');
+
+  document.getElementById('timeline').innerHTML = events.map((e) => `
+    <li class="ev ${e.kind}">
+      <span class="when">${stamp(e.when)}${e.until && e.kind === 'stay'
+        ? `<em>→ ${stamp(e.until)}</em>` : ''}</span>
+      <span class="bar" style="background:${colorOf(e.originKey)}"></span>
+      <span class="what">
+        <span class="t">${escapeHtml(e.title)}</span>
+        <span class="d">${escapeHtml(e.detail ?? '')}</span>
+      </span>
+      <span class="src" title="${escapeHtml(hostOf(e.originKey))}"
+            style="color:${colorOf(e.originKey)}">${escapeHtml(hostOf(e.originKey).split('.')[0])}</span>
+    </li>`).join('');
 }
 
 /** Highlights the pane that is currently executing, so the call is visible on camera. */
