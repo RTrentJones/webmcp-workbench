@@ -47,7 +47,7 @@ jobs:
               && printf '%s' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'
           }
           fail=0
-          for o in workbench air stay cover expense; do
+          for o in workbench air stay cover expense rogue; do
             ok=0
             for attempt in 1 2 3 4 5 6; do
               if check "$o"; then ok=1; break; fi

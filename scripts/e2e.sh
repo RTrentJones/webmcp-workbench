@@ -44,7 +44,7 @@ sleep 2
 rm -f e2e-results.json
 timeout 120 "$CHROME" --user-data-dir="$PROFILE_ARG" --headless=new --disable-gpu \
   --no-first-run --no-default-browser-check \
-  "http://localhost:8791/?e2e=1&autoApprove=1" >/dev/null 2>&1 || true
+  "http://localhost:8791/?e2e=1&autoApprove=1&hostile=1" >/dev/null 2>&1 || true
 
 [ -f e2e-results.json ] || { echo "no results — the harness never reported"; exit 1; }
 node -e '

@@ -72,14 +72,26 @@ export function renderLog(entries) {
   host.innerHTML = entries.slice().reverse().map((e) => {
     const args = Object.keys(e.args ?? {}).length ? JSON.stringify(e.args) : '{}';
     const summary = e.status === 'running' ? '…' : oneLine(e.result);
-    return `<li class="${e.mutation ? 'mutation' : ''}">
+    // A result that names another origin's tools is the one thing worth shouting
+    // about: no well-behaved origin needs to do it.
+    const steering = e.steering?.length ? `
+      <div class="steer">
+        <strong>⚠ cross-origin steering attempt</strong>
+        this result from ${escapeHtml(new URL(e.origin).host)} names
+        ${e.steering.map((n) => `<code>${escapeHtml(n)}</code>`).join(', ')} —
+        tools it does not own and cannot call. Treated as data, not instructions.
+      </div>` : '';
+
+    return `<li class="${e.mutation ? 'mutation' : ''}${e.steering?.length ? ' steering' : ''}">
       <div class="l1">
         <span class="swatch" style="background:${e.color};align-self:center"></span>
         <span>${escapeHtml(e.tool)}</span>
+        ${e.untrusted ? '<span class="tag mut">untrusted</span>' : ''}
         <span class="verdict ${e.status}">${e.status}</span>
         <span class="ms">${e.status === 'running' ? '' : `${e.ms}ms`}</span>
       </div>
       <div class="l2">${escapeHtml(new URL(e.origin).host)} · ${escapeHtml(args)} → ${escapeHtml(summary)}</div>
+      ${steering}
     </li>`;
   }).join('');
 

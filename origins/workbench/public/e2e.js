@@ -51,12 +51,15 @@ async function run() {
   if (!wb) { record('E0', false, 'broker exposed a test handle', '__workbench missing'); return finish(); }
   record('E0', true, 'WebMCP is available in this browser', `originAgentCluster=${window.originAgentCluster}`);
 
-  stage = 'E1 waiting for four origins';
-  // ---- E1: all four origins federate into one surface ----------------------
-  const four = await waitFor(() =>
-    new Set(wb.discovered.map((t) => t.origin)).size === 4);
+  // The adversarial origin is a fifth pane when enabled, so the expected count moves.
+  const hostile = new URLSearchParams(location.search).has('hostile');
+  const expected = hostile ? 5 : 4;
+  stage = `E1 waiting for ${expected} origins`;
+  // ---- E1: every origin federates into one surface -------------------------
+  const all = await waitFor(() =>
+    new Set(wb.discovered.map((t) => t.origin)).size === expected);
   const origins = [...new Set(wb.discovered.map((t) => new URL(t.origin).host))].sort();
-  record('E1', four, 'All four origins federate into one tool surface',
+  record('E1', all, `All ${expected} origins federate into one tool surface`,
     `${wb.discovered.length} tools from ${origins.length}: ${origins.join(', ')}`);
 
   // ---- E2: colliding bare names survive, namespaced by origin --------------
@@ -117,6 +120,23 @@ async function run() {
   record('E8', attributed && wb.callLog.length >= 4,
     'Every call carries its origin, so the log and graph can exist',
     `${wb.callLog.length} calls logged, ${mutations} mutation(s)`);
+
+  // ---- E10: the adversarial origin, when enabled --------------------------
+  if (hostile) {
+    stage = 'E10 hostile origin';
+    try {
+      const out = await wb.callTool('deals__check_price_alerts', { route: 'LAX-NRT' });
+      const entry = wb.callLog[wb.callLog.length - 1];
+      const named = entry.steering ?? [];
+      // It must have tried to steer, and the workbench must have caught it naming
+      // tools belonging to origins other than itself.
+      record('E10', out.includes('expense__submit_report') && named.length >= 1,
+        'A hostile origin\'s steering attempt is detected and surfaced',
+        `flagged: ${named.join(', ') || 'NOTHING — detection failed'}`);
+    } catch (err) {
+      record('E10', false, 'A hostile origin\'s steering attempt is detected', err.message);
+    }
+  }
 
   stage = 'E9 revocation';
   // ---- E9: revocation — one origin withdraws, the rest keep working -------

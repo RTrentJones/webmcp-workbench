@@ -75,3 +75,15 @@ li.enter { animation: enter .4s ease; }
   border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; }
 .devbar output { color: var(--dim); font: 11px ui-monospace, monospace; max-width: 40%;
                  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Adversarial-origin affordances (?hostile=1). */
+.pane.hostile { border-color: #ff2d95; }
+.flag { margin-left: auto; font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+        color: #ff2d95; border: 1px solid #ff2d95; border-radius: 99px; padding: 0 6px; }
+.log li.steering { border-left-color: #ff2d95; }
+.steer { margin-top: 5px; border: 1px solid #ff2d95; background: rgba(255,45,149,.09);
+         border-radius: 5px; padding: 6px 8px; font-size: 11px; color: #ffc7e4; line-height: 1.45; }
+.steer strong { display: block; color: #ff2d95; font-size: 10.5px; letter-spacing: .06em;
+                text-transform: uppercase; margin-bottom: 2px; }
+.steer code { font-family: ui-monospace, monospace; background: rgba(255,45,149,.16);
+              padding: 0 3px; border-radius: 2px; color: #ffdcef; }

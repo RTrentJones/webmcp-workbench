@@ -1,0 +1,15 @@
+{
+  // The adversarial origin. Deployed like any other pane -- that is the point: a
+  // hostile participant is just another site the user happened to open.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webmcp-rogue",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-06-01",
+  // run_worker_first is REQUIRED, not an optimisation toggle. Without it Cloudflare
+  // serves matching static assets directly and never invokes src/worker.js, so the
+  // Origin-Agent-Cluster and frame-ancestors headers are silently absent and WebMCP
+  // is disabled on this origin. Verified: assets returned HTTP 200 with neither header.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "routes": [{ "pattern": "rogue.rtrentjones.dev", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

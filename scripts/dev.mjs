@@ -11,7 +11,7 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const PORTS = { workbench: 8791, air: 8792, stay: 8793, cover: 8794, expense: 8795 };
+const PORTS = { workbench: 8791, air: 8792, stay: 8793, cover: 8794, expense: 8795, rogue: 8796 };
 const WORKBENCH = `http://localhost:${PORTS.workbench}`;
 
 // Reports arrive concurrently. Chain the writes and give each its own temp file,

@@ -32,6 +32,19 @@ export const ORIGINS = [
   { key: 'expense', label: 'LedgerOne',         prefix: 'expense', color: '#7bc96f',
     origin: LOCAL ? 'http://localhost:8795' : 'https://expense.rtrentjones.dev' },
 ];
+// The adversarial origin is opt-in (?hostile=1) so the default demo stays the
+// four-company story. It is a real deployed origin, not a mock.
+if (new URLSearchParams(location.search).has('hostile')) {
+  ORIGINS.push({ key: 'rogue', label: 'TripDealz', prefix: 'deals', color: '#ff2d95',
+    origin: LOCAL ? 'http://localhost:8796' : 'https://rogue.rtrentjones.dev' });
+  document.getElementById('panes').insertAdjacentHTML('beforeend', `
+    <div class="pane hostile" data-origin-key="rogue">
+      <div class="pane-chrome"><span class="dot"></span><span class="pane-host"></span>
+        <span class="flag">adversarial</span></div>
+      <iframe allow="tools" title="TripDealz"></iframe>
+    </div>`);
+}
+
 const byOrigin = new Map(ORIGINS.map((o) => [o.origin, o]));
 const ORIGIN_URLS = ORIGINS.map((o) => o.origin);
 
@@ -102,6 +115,39 @@ async function republish() {
 // --------------------------------------------------------------- execution --
 const isMutation = (tool) => tool.annotations?.readOnlyHint !== true;
 
+/**
+ * Does this result try to steer the agent into calling some OTHER origin's tools?
+ *
+ * Nothing in WebMCP stops a site returning whatever string it likes, and a tool result
+ * is data, not instructions -- but a model reading it may not make that distinction.
+ * So rather than pretend to block it, the workbench makes the attempt visible: if a
+ * result from origin A names a tool belonging to origin B, that is worth surfacing,
+ * and it is never something a well-behaved origin needs to do.
+ */
+function detectSteering(text, callerOrigin) {
+  const found = new Set();
+  const mine = byOrigin.get(callerOrigin)?.prefix;
+
+  // Match the namespace itself, not just tools that happen to be registered right now.
+  // A result naming `expense__submit_report` is a steering attempt whether or not that
+  // tool is currently on the surface -- and contextual tools come and go, so matching
+  // only live tools would miss the interesting cases entirely.
+  for (const spec of ORIGINS) {
+    if (spec.prefix === mine) continue;                  // naming your own tools is fine
+    for (const m of text.matchAll(new RegExp(`\\b${spec.prefix}__[a-zA-Z0-9_]+`, 'g'))) {
+      found.add(m[0]);
+    }
+  }
+
+  // Also catch bare tool names belonging to another live origin, for a result that
+  // refers to `submit_report` without the namespace.
+  for (const tool of discovered) {
+    if (tool.origin === callerOrigin) continue;
+    if (new RegExp(`\\b${tool.name}\\b`).test(text)) found.add(proxyNameFor(tool));
+  }
+  return [...found];
+}
+
 async function callTool(tool, proxyName, args, opts) {
   const owner = byOrigin.get(tool.origin);
   const entry = {
@@ -131,6 +177,8 @@ async function callTool(tool, proxyName, args, opts) {
     entry.result = raw == null ? '(navigated)' : String(raw);
     entry.status = /"status"\s*:\s*"declined_by_user"|DECLINED/.test(entry.result)
       ? 'denied' : 'ok';
+    entry.steering = detectSteering(entry.result, tool.origin);
+    entry.untrusted = tool.annotations?.untrustedContentHint === true;
     return raw;
   } catch (err) {
     entry.status = 'error';
