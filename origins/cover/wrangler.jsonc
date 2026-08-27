@@ -5,7 +5,11 @@
   "name": "webmcp-cover",
   "main": "src/worker.js",
   "compatibility_date": "2025-06-01",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // run_worker_first is REQUIRED, not an optimisation toggle. Without it Cloudflare
+  // serves matching static assets directly and never invokes src/worker.js, so the
+  // Origin-Agent-Cluster and frame-ancestors headers are silently absent and WebMCP
+  // is disabled on this origin. Verified: assets returned HTTP 200 with neither header.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "routes": [{ "pattern": "cover.rtrentjones.dev", "custom_domain": true }],
   "observability": { "enabled": true }
 }

@@ -38,15 +38,25 @@ jobs:
 
       - name: Assert WebMCP's required headers on every origin
         run: |
+          # Retry: a freshly-created custom domain can take a moment to serve through
+          # the Worker. A missing header is a real failure, not a flake, so we retry
+          # the probe rather than tolerating the absence.
+          check() {
+            h=$(curl -sSI --max-time 15 "https://$1.rtrentjones.dev/" || true)
+            printf '%s' "$h" | grep -qi '^origin-agent-cluster: *?1' \
+              && printf '%s' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'
+          }
           fail=0
           for o in workbench air stay cover expense; do
-            h=$(curl -sSI "https://$o.rtrentjones.dev/")
-            if ! printf '%s' "$h" | grep -qi '^origin-agent-cluster: *?1'; then
-              echo "::error::$o is missing Origin-Agent-Cluster: ?1 — WebMCP will be disabled there"
-              fail=1
-            fi
-            if ! printf '%s' "$h" | grep -qi '^content-security-policy:.*frame-ancestors'; then
-              echo "::error::$o is missing a frame-ancestors policy"
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if check "$o"; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" = 1 ]; then
+              echo "$o OK"
+            else
+              echo "::error::$o is missing Origin-Agent-Cluster: ?1 and/or frame-ancestors — WebMCP is disabled there. Check assets.run_worker_first in origins/$o/wrangler.jsonc."
               fail=1
             fi
           done
